@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoAnalítica Quest - Ensino Médio</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent-blue: #38bdf8;
+            --accent-purple: #a855f7;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --text-main: #f8fafc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            background-color: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 900px;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            border: 2px solid #334155;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #334155;
+            padding-bottom: 15px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            color: var(--accent-blue);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .score-board {
+            background: #0f172a;
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #facc15;
+            border: 1px solid #334155;
+        }
+
+        .game-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .game-area {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .canvas-container {
+            background: #0f172a;
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            border: 2px solid var(--accent-purple);
+        }
+
+        canvas {
+            background-color: #020617;
+            border-radius: 10px;
+            max-width: 100%;
+        }
+
+        .controls-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 15px;
+        }
+
+        .question-card {
+            background: #0f172a;
+            padding: 15px;
+            border-radius: 12px;
+            border-left: 5px solid var(--accent-blue);
+        }
+
+        .question-card h3 {
+            font-size: 0.9rem;
+            color: #94a3b8;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        .question-card p {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn-option {
+            background: #334155;
+            color: var(--text-main);
+            border: 2px solid transparent;
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-option:hover {
+            background: #475569;
+            border-color: var(--accent-blue);
+            transform: translateY(-2px);
+        }
+
+        .feedback {
+            min-height: 40px;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .feedback.correct {
+            background: rgba(34, 197, 94, 0.2);
+            color: var(--accent-green);
+            border: 1px solid var(--accent-green);
+        }
+
+        .feedback.wrong {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--accent-red);
+            border: 1px solid var(--accent-red);
+        }
+
+        .btn-next {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: none;
+        }
+
+        .btn-next:hover {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <header>
+        <h1>📐 GeoAnalítica Quest</h1>
+        <div class="score-board">Pontos: <span id="score">0</span></div>
+    </header>
+
+    <div class="game-area">
+        <div class="canvas-container">
+            <canvas id="cartesianCanvas" width="360" height="360"></canvas>
+        </div>
+
+        <div class="controls-container">
+            <div class="question-card">
+                <h3>Desafio Atual</h3>
+                <p id="question-text">Carregando pergunta...</p>
+            </div>
+
+            <div class="options-grid" id="options-container">
+                <!-- Botões gerados via JS -->
+            </div>
+
+            <div id="feedback" class="feedback" style="visibility: hidden;">-</div>
+
+            <button id="btn-next" class="btn-next" onclick="proximaPergunta()">Próximo Desafio ➔</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('cartesianCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Configurações do Plano Cartesiano (-5 a 5)
+    const GRID_SIZE = 10; 
+    const CELL_SIZE = canvas.width / GRID_SIZE;
+    const CENTER = canvas.width / 2;
+
+    let pontuacao = 0;
+    let perguntaAtual = null;
+
+    // Gerador de perguntas de Geometria Analítica
+    function gerarPergunta() {
+        const tipos = ['distancia', 'ponto_medio'];
+        const tipo = tipos[Math.floor(Math.random() * tipos.length)];
+
+        // Gera coordenadas inteiras simples de -4 a 4
+        const x1 = Math.floor(Math.random() * 7) - 3;
+        const y1 = Math.floor(Math.random() * 7) - 3;
+        let x2 = Math.floor(Math.random() * 7) - 3;
+        let y2 = Math.floor(Math.random() * 7) - 3;
+
+        // Evita pontos idênticos
+        if (x1 === x2 && y1 === y2) x2 += 2;
+
+        let textoPergunta = "";
+        let respostaCorreta = "";
+        let opcoes = [];
+
+        if (tipo === 'distancia') {
+            // Garante distância inteira com triângulos pitagóricos (3,4,5)
+            const dx = 3 * (Math.random() < 0.5 ? 1 : -1);
+            const dy = 4 * (Math.random() < 0.5 ? 1 : -1);
+            const x2_fixo = x1 + dx;
+            const y2_fixo = y1 + dy;
+
+            const dist = Math.sqrt(dx*dx + dy*dy); // Sempre dá 5
+            textoPergunta = `Qual a distância d_AB entre A(${x1}, ${y1}) e B(${x2_fixo}, ${y2_fixo})?`;
+            respostaCorreta = `${dist} u.m.`;
+            
+            opcoes = [
+                `${dist} u.m.`,
+                `${dist + 2} u.m.`,
+                `${dist - 1} u.m.`,
+                `${dist + 3} u.m.`
+            ];
+
+            return {
+                type: tipo,
+                p1: {x: x1, y: y1},
+                p2: {x: x2_fixo, y: y2_fixo},
+                texto: textoPergunta,
+                correta: respostaCorreta,
+                opcoes: embaralhar(opcoes)
+            };
+        } else {
+            // Ponto Médio
+            // Garante coordenadas com soma par para dar ponto médio inteiro
+            const x2_par = x1 + (Math.floor(Math.random() * 3) + 1) * 2;
+            const y2_par = y1 + (Math.floor(Math.random() * 3) + 1) * 2;
+
+            const mx = (x1 + x2_par) / 2;
+            const my = (y1 + y2_par) / 2;
+
+            textoPergunta = `Qual o Ponto Médio M entre A(${x1}, ${y1}) e B(${x2_par}, ${y2_par})?`;
+            respostaCorreta = `M(${mx}, ${my})`;
+
+            opcoes = [
+                `M(${mx}, ${my})`,
+                `M(${mx + 1}, ${my})`,
+                `M(${mx}, ${my - 1})`,
+                `M(${mx - 1}, ${my + 1})`
+            ];
+
+            return {
+                type: tipo,
+                p1: {x: x1, y: y1},
+                p2: {x: x2_par, y: y2_par},
+                texto: textoPergunta,
+                correta: respostaCorreta,
+                opcoes: embaralhar(opcoes)
+            };
+        }
+    }
+
+    function embaralhar(array) {
+        return array.sort(() => Math.random() - 0.5);
+    }
+
+    // Desenhar o Plano Cartesiano
+    function desenharPlano(p1, p2) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Grid (Grelha)
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= canvas.width; i += CELL_SIZE) {
+            ctx.beginPath();
+            ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, i); ctx.lineTo(canvas.width, i);
+            ctx.stroke();
+        }
+
+        // Eixos X e Y
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(CENTER, 0); ctx.lineTo(CENTER, canvas.height); // Eixo Y
+        ctx.moveTo(0, CENTER); ctx.lineTo(canvas.width, CENTER); // Eixo X
+        ctx.stroke();
+
+        // Linha conectando os pontos
+        const canvasP1 = toCanvasCoords(p1.x, p1.y);
+        const canvasP2 = toCanvasCoords(p2.x, p2.y);
+
+        ctx.strokeStyle = '#a855f7';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(canvasP1.x, canvasP1.y);
+        ctx.lineTo(canvasP2.x, canvasP2.y);
+        ctx.stroke();
+        ctx.setLineDash([]); // Reset linha pontilhada
+
+        // Desenhar Pontos A e B
+        desenharPonto(canvasP1.x, canvasP1.y, 'A', '#38bdf8');
+        desenharPonto(canvasP2.x, canvasP2.y, 'B', '#22c55e');
+    }
+
+    function toCanvasCoords(x, y) {
+        return {
+            x: CENTER + (x * CELL_SIZE),
+            y: CENTER - (y * CELL_SIZE) // Inverte Y no Canvas
+        };
+    }
+
+    function desenharPonto(cx, cy, label, cor) {
+        ctx.fillStyle = cor;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.fillText(label, cx + 10, cy - 10);
+    }
+
+    function carregarDesafio() {
+        perguntaAtual = gerarPergunta();
+        desenharPlano(perguntaAtual.p1, perguntaAtual.p2);
+
+        document.getElementById('question-text').innerText = perguntaAtual.texto;
+        document.getElementById('feedback').style.visibility = 'hidden';
+        document.getElementById('btn-next').style.display = 'none';
+
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = '';
+
+        perguntaAtual.opcoes.forEach(opcao => {
+            const btn = document.createElement('button');
+            btn.className = 'btn-option';
+            btn.innerText = opcao;
+            btn.onclick = () => verificarResposta(opcao);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function verificarResposta(opcaoSelecionada) {
+        const feedback = document.getElementById('feedback');
+        const botoes = document.querySelectorAll('.btn-option');
+        
+        // Desabilita botões
+        botoes.forEach(b => b.disabled = true);
+
+        if (opcaoSelecionada === perguntaAtual.correta) {
+            pontuacao += 10;
+            document.getElementById('score').innerText = pontuacao;
+            feedback.className = "feedback correct";
+            feedback.innerText = "✓ Correto! Excelente raciocínio.";
+        } else {
+            feedback.className = "feedback wrong";
+            feedback.innerText = `✗ Incorreto! A resposta certa era ${perguntaAtual.correta}`;
+        }
+
+        feedback.style.visibility = 'visible';
+        document.getElementById('btn-next').style.display = 'block';
+    }
+
+    function proximaPergunta() {
+        carregarDesafio();
+    }
+
+    // Inicialização
+    carregarDesafio();
+</script>
+</body>
+</html>
